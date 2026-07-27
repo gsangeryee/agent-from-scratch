@@ -1,0 +1,23 @@
+{
+  "name": "agent-from-scratch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Companion code for the live series: building an AI agent harness from scratch, no frameworks.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.71.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

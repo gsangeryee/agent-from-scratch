@@ -1,0 +1,275 @@
+# 一手資料清單
+
+本連載的來源紀律（同時寫在 `AGENTS.md`）：
+
+> 只使用 **Anthropic / OpenAI / Google 官方文章**、**arXiv 論文**、以及**開源專案自己的 README 與文件**。
+> 不引用第三方部落格、個人教程、聚合站、二手轉述。
+> 引用具體數字時必須標注來源。
+
+每一集的「理念錨點」都要能對應到下面某一條。找不到一手來源支撐的論點，就不講。
+
+---
+
+## 貫穿全季
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| What makes a harness a harness: necessary and sufficient conditions for an agent harness | arXiv (2026-06) | https://arxiv.org/abs/2606.10106 |
+
+**用在哪一集**：EP01 開場（立下第一季的目標）、EP05 收尾（逐項打勾）。
+
+**支撐什麼論點**：一個 agent harness 是包含四個**必要且充分**要素的執行時層——agent loop、工具介面、上下文管理、控制機制。論文把這個定義套用在 Claude Code、Codex CLI、Aider、Cline、OpenHands、SWE-agent 上，用來嚴格區分什麼是 harness、什麼只是包裝器。
+**第一季的整個骨架就是這四個要素。**
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Improving Deep Agents with Harness Engineering | LangChain（開源專案自己的工程紀錄） | https://blog.langchain.com/improving-deep-agents-with-harness-engineering/ |
+
+**用在哪一集**：EP01 開場，作為全季論點的證據；EP05 收尾時回扣。
+
+**支撐什麼論點**：**harness 才是主要的效能槓桿，不是模型能力。** LangChain 只改 harness、不換模型，把編碼 agent 從 Terminal Bench 2.0 第 30 名推進前 5。
+
+> ⚠️ **引用時必須標注來源與前提**：這是單一團隊在單一 benchmark 上的結果，不是普適定律。上直播時要說清楚「這是 LangChain 自己公布的數字」。
+
+---
+
+## EP01 · 裸迴圈
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Building Effective Agents | Anthropic | https://www.anthropic.com/research/building-effective-agents |
+
+**支撐什麼論點**：workflow 與 agent 的分界——workflow 是預先寫死的路徑編排，agent 是模型自己決定下一步做什麼、用什麼工具。
+這一集收尾那句「它還不是一個 agent」，分量全靠這個分界撐起來。
+同時也支撐「從最簡單的做起、不要一開始就上框架」這個工程建議。
+
+**時長預算**：3–5 分鐘，只講這一件事。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Messages API / Tool use overview | Anthropic（API 文件） | https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview |
+
+**支撐什麼論點**：`DEBUG=1` 打出來的 request / response 欄位長什麼樣、`content` 為什麼是一個 block 陣列。EP01 只當欄位對照表用，不展開講 tool use。
+
+---
+
+## EP02 · 第一個工具
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| ReAct: Synergizing Reasoning and Acting in Language Models | arXiv 2210.03629 | https://arxiv.org/abs/2210.03629 |
+
+**支撐什麼論點**：Thought / Action / Observation 的交替結構。觀眾自己寫出來的那個 while 迴圈，形狀早在 2022 年就被定義過了。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Unrolling the Codex Agent Loop | OpenAI | https://openai.com/index/unrolling-the-codex-agent-loop/ |
+
+**支撐什麼論點**：今天在生產環境跑的 coding agent，迴圈骨架跟 2022 年那篇論文是同一個形狀。
+**用法很重要**：這兩條來源要放在**程式碼跑通之後**才拿出來——先讓觀眾看到自己寫的迴圈會動，再告訴他們這個形狀有名字。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Tool use overview | Anthropic（API 文件） | https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview |
+
+**支撐什麼論點**：`tool_use` block、`tool_result` block、`tool_use_id` 的配對規則、`stop_reason: "tool_use"` 這個迴圈終止條件。EP02 的翻車點幾乎全部出自這一頁。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| A Scheduler-Theoretic Framework for LLM Agent Execution | arXiv 2604.11378 | https://arxiv.org/abs/2604.11378 |
+
+**支撐什麼論點**：對 70 個開源專案的統計顯示，**60% 採用 Agent Loop 模式**。用來佐證「這個 while 不是我發明的寫法，是業界的主流形狀」。可選，時間不夠可砍。
+
+---
+
+## EP03 · 四件套與工具設計
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Writing Effective Tools for Agents | Anthropic | https://www.anthropic.com/engineering/writing-effective-tools-for-agents |
+
+**支撐什麼論點**：**工具設計就是 agent 的 UX。** 命名、schema、錯誤訊息、回傳值約定，都是在給模型設計介面。這一集理念部分的主幹。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Tool use overview | Anthropic（API 文件） | https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview |
+
+**支撐什麼論點**：client-side 執行與 server-side 執行的區分——我們寫的四件套全都是 client-side，工具真正在誰的機器上跑，是設計時第一個要想清楚的問題。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Function Calling | OpenAI（API 文件） | https://platform.openai.com/docs/guides/function-calling |
+
+**支撐什麼論點**：對照組——兩家的 schema 格式不同，但「用 JSON Schema 描述工具」這件事是共識。順帶說明我們為什麼用 zod 產生 schema。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Context engineering lessons from building Azure SRE Agent | Microsoft Tech Community（產品團隊自己的工程紀錄） | https://techcommunity.microsoft.com/blog/appsonazureblog/context-engineering-lessons-from-building-azure-sre-agent/4481200/ |
+
+**支撐什麼論點**：**通用工具打贏了專用工具。** Azure SRE Agent 原本用 100 多個客製工具加一份規定式提示詞，後來改成基於檔案系統的做法——把原始碼、runbook、查詢 schema、歷史調查筆記全部暴露成檔案，讓 agent 自己用 `read_file`、`grep`、`find`、`shell` 去拿。在新型事故上的 "Intent Met" 分數從 **45% 漲到 75%**。
+
+> ⚠️ **引用時必須標注來源**：這個數字是微軟產品團隊自己公布的，不是第三方獨立評測。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| pi — agent harness (TypeScript) | 開源專案 README | https://github.com/earendil-works/pi |
+
+**用途**：**只作程式碼參照，不作論點來源。** 用來佐證上面那個結論不是孤例——pi 預設只給模型四個工具：read、write、edit、bash。
+
+---
+
+## EP04 · 權限
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Beyond Permission Prompts | Anthropic | https://www.anthropic.com/engineering/beyond-permission-prompts |
+
+**支撐什麼論點**：**權限判斷不能交給自然語言。** 寫在 prompt 裡的限制可以被說服，寫在程式碼裡的不行。以及：按命令名做允許清單是不夠的——同一個二進位檔，參數不同危險程度完全不同（`rm file.txt` 和 `rm -rf /` 是同一個命令）。可靠的做法是按**意圖**分類。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Claude Code Auto Mode: A Safer Way to Skip Permissions | Anthropic | https://www.anthropic.com/engineering/claude-code-auto-mode |
+
+**支撐什麼論點**：**「每次都問」等於沒問。** 使用者會批准 **93%** 的權限請求，批准疲勞讓確認流程失去意義。正確做法是分級——唯讀操作直接放行，破壞性操作才攔。
+
+> ⚠️ **引用時必須標注來源**：93% 這個數字出自這篇，不是出自《Beyond Permission Prompts》。上直播不要記混。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Hooks | OpenAI（Codex 文件） | https://developers.openai.com/codex/hooks |
+
+**支撐什麼論點**：控制機制不只有「問使用者」一種形態——hooks 是把控制點外包給使用者自己的程式。EP04 只提一句，作為第二季的伏筆。
+
+---
+
+## EP05 · 會話持久化與重放
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Effective Context Engineering for AI Agents | Anthropic | https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents |
+
+**支撐什麼論點**：**上下文是有限的、需要主動經營的資源**，不只是「把歷史塞進去」。EP05 只需要把這個觀念立起來，具體的壓縮策略留到第二季。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| The Design Space of Today's and Future AI Agent Systems | arXiv 2604.14228 | https://arxiv.org/abs/2604.14228 |
+
+**支撐什麼論點**：逆向 Claude Code 架構得到的五階段漸進壓縮策略。EP05 **只用來預告第二季**，不展開講。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Harness Design for Long-Running Application Development | Anthropic | https://www.anthropic.com/engineering/harness-design-long-running-apps |
+
+**支撐什麼論點**：長時間執行的 agent 對持久化與重放的依賴。EP05 收尾與第二季導引。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Harness Engineering | OpenAI | https://openai.com/index/harness-engineering/ |
+
+**支撐什麼論點**：第一季收尾用——harness 工程本身是一門獨立學科，第一季只做完了四要素的**最小**實現。這是通往第二季的門。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Architectural Design Decisions in AI Agent Harnesses | arXiv 2604.18071 | https://arxiv.org/abs/2604.18071 |
+
+**支撐什麼論點**：對 70 個 agent 系統的實證研究——第一季做的每一個決定，在真實世界裡都有一個設計空間。收尾時作為「你們接下來可以自己往哪走」的地圖。可選。
+
+---
+
+| 標題 | 來源方 | URL |
+|---|---|---|
+| Demystifying Evals for AI Agents | Anthropic | https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents |
+
+**支撐什麼論點**：第二季預告——有了重放能力之後，下一步就是把重放變成 eval。第一季不展開。
+
+---
+
+## 開源專案（只作程式碼參照，不作論點來源）
+
+這些專案可以拿來對照寫法、給觀眾當延伸閱讀，但**不能用來支撐理念論點**。
+
+| 專案 | 語言 / 定位 | URL |
+|---|---|---|
+| pi | TypeScript，agent harness | https://github.com/earendil-works/pi |
+| superpowers | skill 方法論 | https://github.com/obra/superpowers |
+| Hermes Agent | Python，閉環學習 | https://github.com/nousresearch/hermes-agent |
+| Cindy | TypeScript，harness 之上的一層 | https://github.com/makecindy/cindy |
+| Agent Skills 開放標準 | 規格 | https://github.com/agentskills/agentskills ／ https://agentskills.io |
+
+---
+
+## 社群整理（只作延伸閱讀入口）
+
+**不引用其內容作為論點來源**，只在影片說明欄放連結給想繼續挖的觀眾。
+
+| 名稱 | URL |
+|---|---|
+| awesome-harness-engineering | https://github.com/ai-boost/awesome-harness-engineering |
+
+---
+
+## 連結健檢紀錄
+
+論文與官方文章的 URL 會變。**每一場直播前重新檢查一次**，不要在直播上引一個 404。
+
+檢查結果請追加在這一節，格式：日期 + 打不開的連結清單。找不到就直接記錄「打不開」，**不要自己猜替代連結**。
+
+### 健檢紀錄：2026-07-27（首次）
+
+26 條連結全部檢查。方法：curl 跟隨轉址取 HTTP 狀態碼，凡是 4xx／被擋的再用真實瀏覽器複驗一次。
+
+#### ❌ 打不開（真實瀏覽器確認為 404）
+
+| URL | 影響哪一集 |
+|---|---|
+| https://www.anthropic.com/engineering/writing-effective-tools-for-agents | **EP03 理念錨點的主幹來源** |
+| https://www.anthropic.com/engineering/beyond-permission-prompts | **EP04 理念錨點的主幹來源** |
+
+兩條都回 `404 Not Found`（頁面標題 "Not Found — Anthropic"）。
+同一次檢查中 `anthropic.com/engineering/` 底下其他連結都是 200，所以**不是站台整體問題，是這兩個路徑本身不存在或已搬移**。
+
+> **未處理，等待人工確認。** 依照本專案的來源紀律，這裡不填猜測的替代連結。
+> 第二場、第三場直播前必須先確認正確 URL，或改用其他一手來源支撐該集論點。
+
+#### ⚠️ 被機器人防護擋住，人工複驗後確認存在
+
+| URL | 狀態 |
+|---|---|
+| https://openai.com/index/harness-engineering/ | curl 403（Cloudflare）→ 瀏覽器可開，標題〈Harness engineering: leveraging Codex in an agent-first world〉✅ |
+| https://openai.com/index/unrolling-the-codex-agent-loop/ | curl 403（Cloudflare）→ 瀏覽器可開，標題〈Unrolling the Codex agent loop〉✅ |
+| https://techcommunity.microsoft.com/blog/appsonazureblog/context-engineering-lessons-from-building-azure-sre-agent/4481200/ | curl 403、瀏覽器也被 Azure WAF 擋下 → **無法自動驗證**，直播前請手動開一次確認 |
+| https://arxiv.org/abs/2604.14228 | 首次逾時（arXiv 限流），重試 200 ✅ |
+
+#### ✅ 其餘 21 條全部 200
+
+Anthropic 其他 5 條、Claude／OpenAI API 文件 3 條、arXiv 4 條、LangChain 1 條、GitHub 與 agentskills.io 共 7 條。
