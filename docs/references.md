@@ -226,6 +226,47 @@
 | Cindy | TypeScript，harness 之上的一層 | https://github.com/makecindy/cindy |
 | Agent Skills 開放標準 | 規格 | https://github.com/agentskills/agentskills ／ https://agentskills.io |
 
+### pi 原始碼查證紀錄（2026-07-27，`main` 分支）
+
+EP03 與 EP04 引用了 pi 的工具設計。**這些結論讀自原始碼，不是官方文件**，因此依照本專案的紀律，
+標記為**版本相關的事實**，不是永久事實。每季開播前重新確認。
+
+| 查到什麼 | 檔案 | 用在哪 |
+|---|---|---|
+| harness 層只有四個工具：**read、write、edit、bash** | `packages/agent/src/harness/tools/index.ts` | **EP03 教學錨點** |
+| 產品層有七個（多了 grep、find、ls），但 `createCodingTools()` 回傳的預設組合仍是那四個 | `packages/coding-agent/src/core/tools/index.ts` | **EP03 教學錨點** |
+| `createReadOnlyTools()` 回傳 `[read, grep, find, ls]`——「唯讀」是一個有名字的工具分組 | 同上 | **EP04 教學錨點**：安全等級是工具的屬性，不是執行時才猜 |
+
+---
+
+## 設計參照（**不作論點來源**，僅供備稿時對照）
+
+| 資料 | 性質 | URL |
+|---|---|---|
+| 《pi 的設計藝術：構建生產級 Coding Agent 的架構決策》 張漢東 | **個人整理的書**，非 pi 官方文件 | https://zhanghandong.github.io/pi-book/ |
+
+**為什麼單獨一欄**：這本書把 pi 的架構決策整理得很完整，備稿時價值高。
+但它是**第三方個人著作**，不是 pi 官方文件，依照本專案的來源紀律**不能拿來支撐任何論點**。
+書裡看到的任何事實，要用之前都必須回 pi 原始碼或官方文件核對過（見上方查證紀錄的做法）。
+
+基線版本：pi-mono v0.82.1（2026 年 7 月）。
+
+備稿時的對應章節：
+
+| 章 | 用在哪 |
+|---|---|
+| Ch08 agentLoop、Ch09 工具執行 | EP02，交叉驗證迴圈形狀 |
+| **Ch19 工具設計原則、Ch20 edit、Ch21 read、Ch22 bash、Ch23 find/grep** | **EP03，價值最高** |
+| Ch11 會話樹 | EP05，扁平 JSONL 的升級版，可作收尾預告 |
+| **Ch04 Provider 不是 Adapter** | **兩季都用**：S1 引它「什麼時候不值得」那一節（單一廠商系統不需要 provider 層）；S2 引正文 |
+| Ch05 訊息變換、Ch07 認證、Ch18 Model Registry | 第二季 provider 那一集 |
+| Ch12 Compaction | 第二季上下文壓縮 |
+| Ch15 Extension、Ch16 Skill | 第二季 |
+
+> ⚠️ **備稿風險**：這是一本**生產級架構**的書，而本連載第一條規矩是可讀性優先、抵抗過度設計。
+> 讀它的時候很容易被拉去抄 pi 的抽象。解藥是 Ch04 那節「什麼時候不值得」——
+> 想把任何結構搬進來之前，先回答那一節提的問題。
+
 ---
 
 ## 社群整理（只作延伸閱讀入口）
