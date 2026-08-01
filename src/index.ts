@@ -1,6 +1,7 @@
-// EP03 — the loop stays here; the four tools moved to tools.ts to keep it readable.
+// EP04 — same loop, plus one permission gate before any tool runs.
 import { createInterface } from "node:readline/promises";
 import { tools, runTool } from "./tools.js";
+import { checkPermission, describe, type Mode } from "./permissions.js";
 
 const API_KEY = process.env.API_KEY ?? "";
 if (!API_KEY) {
@@ -11,6 +12,8 @@ if (!API_KEY) {
 const BASE_URL = process.env.BASE_URL ?? "https://api.deepseek.com/v1";
 const MODEL = process.env.MODEL ?? "deepseek-v4-flash";
 const DEBUG = process.env.DEBUG === "1";
+// --mode=ask|allowlist|denylist|auto
+const MODE = (process.argv.find((a) => a.startsWith("--mode="))?.split("=")[1] ?? "ask") as Mode;
 const MAX_TURNS = 10; // A runaway loop costs real money. Two brakes: this and finish_reason.
 
 // A tool call the model asked for. `arguments` is a JSON *string*, not an object.
@@ -20,6 +23,7 @@ type Message =
   | { role: "assistant"; content: string | null; tool_calls?: ToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
+const rl = createInterface({ input: process.stdin, output: process.stdout });
 const messages: Message[] = [];
 
 async function callModel() {
@@ -53,10 +57,21 @@ async function runAgent(): Promise<string> {
     // and every one of them must be pushed before the next request.
     for (const call of message.tool_calls) {
       const { name, arguments: argsJson } = call.function;
-      console.log(`  [tool] ${name} ${argsJson}`);
+      const args = JSON.parse(argsJson || "{}") as Record<string, unknown>;
+      console.log(`  [tool] ${describe(name, args)}`);
+
+      // The one and only checkpoint. Denial is reported back to the model as a
+      // result, not skipped silently — it can then try another way.
+      const denied = await checkPermission(MODE, name, args, rl);
+      if (denied) {
+        console.log(`  [denied] ${name}`);
+        messages.push({ role: "tool", tool_call_id: call.id, content: denied });
+        continue;
+      }
+
       let result: string;
       try {
-        result = runTool(name, JSON.parse(argsJson || "{}"));
+        result = runTool(name, args);
       } catch (err) {
         // Hand failures to the model as a result, not as a crash — it can recover.
         result = `Error: ${(err as Error).message}`;
@@ -67,8 +82,7 @@ async function runAgent(): Promise<string> {
   return `Stopped after ${MAX_TURNS} turns.`;
 }
 
-const rl = createInterface({ input: process.stdin, output: process.stdout });
-console.log(`agent-from-scratch ep03 — ${MODEL}. Ctrl+C to quit.`);
+console.log(`agent-from-scratch ep04 — ${MODEL} [mode: ${MODE}]. Ctrl+C to quit.`);
 
 while (true) {
   const line = (await rl.question("\nyou> ")).trim();
