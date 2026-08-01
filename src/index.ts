@@ -1,6 +1,6 @@
-// EP02 — the agent loop. One tool, and the while that turns a chatbot into an agent.
+// EP03 — the loop stays here; the four tools moved to tools.ts to keep it readable.
 import { createInterface } from "node:readline/promises";
-import { readFileSync } from "node:fs";
+import { tools, runTool } from "./tools.js";
 
 const API_KEY = process.env.API_KEY ?? "";
 if (!API_KEY) {
@@ -21,31 +21,6 @@ type Message =
   | { role: "tool"; tool_call_id: string; content: string };
 
 const messages: Message[] = [];
-
-const tools = [
-  {
-    type: "function",
-    function: {
-      name: "read_file",
-      // The description is the model's manual, not a comment for humans.
-      description: "Read a UTF-8 text file from disk. Use this whenever you need the actual contents of a file instead of guessing.",
-      parameters: {
-        type: "object",
-        properties: { path: { type: "string", description: "Path to the file, relative to the current directory." } },
-        required: ["path"],
-      },
-    },
-  },
-];
-
-function runTool(name: string, args: Record<string, unknown>): string {
-  switch (name) {
-    case "read_file":
-      return readFileSync(String(args.path), "utf8");
-    default:
-      return `No such tool: ${name}`;
-  }
-}
 
 async function callModel() {
   const body = { model: MODEL, messages, tools, tool_choice: "auto" };
@@ -93,7 +68,7 @@ async function runAgent(): Promise<string> {
 }
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-console.log(`agent-from-scratch ep02 — ${MODEL}. Ctrl+C to quit.`);
+console.log(`agent-from-scratch ep03 — ${MODEL}. Ctrl+C to quit.`);
 
 while (true) {
   const line = (await rl.question("\nyou> ")).trim();
