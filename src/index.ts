@@ -1,7 +1,8 @@
-// EP03 — the loop stays here; the four tools moved to tools.ts to keep it readable.
+// EP04 — same loop, plus one permission gate before any tool runs.
 import { createInterface } from "node:readline/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { tools, runTool } from "./tools.js";
+import { checkPermission, describe, type Mode } from "./permissions.js";
 
 const API_KEY = process.env.ANTHROPIC_API_KEY ?? "";
 if (!API_KEY) {
@@ -10,8 +11,11 @@ if (!API_KEY) {
 }
 
 const MODEL = "claude-sonnet-5";
+// --mode=ask|allowlist|denylist|auto
+const MODE = (process.argv.find((a) => a.startsWith("--mode="))?.split("=")[1] ?? "ask") as Mode;
 const MAX_TURNS = 10; // A runaway loop costs real money. Two brakes: this and stop_reason.
 
+const rl = createInterface({ input: process.stdin, output: process.stdout });
 const client = new Anthropic({ apiKey: API_KEY });
 const messages: Anthropic.MessageParam[] = [];
 
@@ -32,7 +36,17 @@ async function runAgent(): Promise<string> {
     const results: Anthropic.ToolResultBlockParam[] = [];
     for (const block of reply.content) {
       if (block.type !== "tool_use") continue;
-      console.log(`  [tool] ${block.name} ${JSON.stringify(block.input)}`);
+      console.log(`  [tool] ${describe(block.name, block.input)}`);
+
+      // The one and only checkpoint. Denial is reported back to the model as a
+      // result, not skipped silently — it can then try another way.
+      const denied = await checkPermission(MODE, block.name, block.input, rl);
+      if (denied) {
+        console.log(`  [denied] ${block.name}`);
+        results.push({ type: "tool_result", tool_use_id: block.id, content: denied, is_error: true });
+        continue;
+      }
+
       try {
         results.push({ type: "tool_result", tool_use_id: block.id, content: runTool(block.name, block.input) });
       } catch (err) {
@@ -50,8 +64,7 @@ async function runAgent(): Promise<string> {
   return `Stopped after ${MAX_TURNS} turns.`;
 }
 
-const rl = createInterface({ input: process.stdin, output: process.stdout });
-console.log(`agent-from-scratch ep03 — ${MODEL}. Ctrl+C to quit.`);
+console.log(`agent-from-scratch ep04 — ${MODEL} [mode: ${MODE}]. Ctrl+C to quit.`);
 
 while (true) {
   const line = (await rl.question("\nyou> ")).trim();
