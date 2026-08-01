@@ -1,7 +1,8 @@
-// EP04 — same loop, plus one permission gate before any tool runs.
+// EP05 — same loop; every message is now written to disk as it happens.
 import { createInterface } from "node:readline/promises";
 import { tools, runTool } from "./tools.js";
 import { checkPermission, describe, type Mode } from "./permissions.js";
+import { append, load, replay, newSessionId, sessionPath } from "./session.js";
 
 const API_KEY = process.env.API_KEY ?? "";
 if (!API_KEY) {
@@ -14,7 +15,14 @@ const MODEL = process.env.MODEL ?? "deepseek-v4-flash";
 const DEBUG = process.env.DEBUG === "1";
 // --mode=ask|allowlist|denylist|auto
 const MODE = (process.argv.find((a) => a.startsWith("--mode="))?.split("=")[1] ?? "ask") as Mode;
-const MAX_TURNS = 10; // A runaway loop costs real money. Two brakes: this and finish_reason.
+const MAX_TURNS = 10;
+
+const flag = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
+if (flag("replay")) {
+  replay(flag("replay")!);
+  process.exit(0);
+}
+const SESSION = flag("resume") ?? newSessionId(); // A runaway loop costs real money. Two brakes: this and finish_reason.
 
 // A tool call the model asked for. `arguments` is a JSON *string*, not an object.
 type ToolCall = { id: string; function: { name: string; arguments: string } };
@@ -24,7 +32,14 @@ type Message =
   | { role: "tool"; tool_call_id: string; content: string };
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-const messages: Message[] = [];
+const messages: Message[] = (flag("resume") ? load(SESSION) : []) as Message[];
+
+// Every message goes to memory and to disk in the same breath, so the two
+// can never disagree — that is the whole trick.
+function remember(message: Message): void {
+  messages.push(message);
+  append(SESSION, message);
+}
 
 async function callModel() {
   const body = { model: MODEL, messages, tools, tool_choice: "auto" };
@@ -49,7 +64,7 @@ async function runAgent(): Promise<string> {
 
     // Push the assistant turn *before* the results, tool_calls and all, or the model
     // cannot see what it asked for and will request the same tool forever.
-    messages.push({ role: "assistant", content: message.content, tool_calls: message.tool_calls });
+    remember({ role: "assistant", content: message.content, tool_calls: message.tool_calls });
 
     if (finish_reason !== "tool_calls" || !message.tool_calls) return message.content ?? "";
 
@@ -65,7 +80,7 @@ async function runAgent(): Promise<string> {
       const denied = await checkPermission(MODE, name, args, rl);
       if (denied) {
         console.log(`  [denied] ${name}`);
-        messages.push({ role: "tool", tool_call_id: call.id, content: denied });
+        remember({ role: "tool", tool_call_id: call.id, content: denied });
         continue;
       }
 
@@ -76,18 +91,19 @@ async function runAgent(): Promise<string> {
         // Hand failures to the model as a result, not as a crash — it can recover.
         result = `Error: ${(err as Error).message}`;
       }
-      messages.push({ role: "tool", tool_call_id: call.id, content: result });
+      remember({ role: "tool", tool_call_id: call.id, content: result });
     }
   }
   return `Stopped after ${MAX_TURNS} turns.`;
 }
 
-console.log(`agent-from-scratch ep04 — ${MODEL} [mode: ${MODE}]. Ctrl+C to quit.`);
+console.log(`agent-from-scratch ep05 — ${MODEL} [mode: ${MODE}]`);
+console.log(`session: ${sessionPath(SESSION)}${flag("resume") ? ` (resumed, ${messages.length} messages)` : ""}`);
 
 while (true) {
   const line = (await rl.question("\nyou> ")).trim();
   if (!line) continue;
 
-  messages.push({ role: "user", content: line });
+  remember({ role: "user", content: line });
   console.log("\nmodel> " + (await runAgent()));
 }
