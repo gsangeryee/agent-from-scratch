@@ -8,3 +8,9 @@ sessions/
 
 .DS_Store
 *.log
+
+# 第三方著作：不再散布
+# arXiv 论文全文与其插图。arXiv 的 perpetual license 不授予第三方再散布权，
+# 本仓公开，故一律不纳管。references.md 用连结引用即可。
+docs/*.pdf
+docs/Harness-Tack.png
