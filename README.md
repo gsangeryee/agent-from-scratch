@@ -1,6 +1,6 @@
 # agent-from-scratch
 
-直播／影片連載《從零手把手實現一個 AI Agent》的配套程式碼庫。
+直播／影片連載《從零手寫 AI Agent》的配套程式碼庫。
 
 不使用任何 agent 框架。第一季用大約三百行 TypeScript，從一個裸的 `fetch` 開始，
 做出一個符合學術上充要定義的 **agent harness**——agent loop、工具介面、上下文管理、控制機制，四個要素都齊。
