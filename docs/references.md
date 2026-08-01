@@ -279,6 +279,62 @@ EP03 與 EP04 引用了 pi 的工具設計。**這些結論讀自原始碼，不
 
 ---
 
+## Provider 選型實測（2026-08-02）
+
+第一季押 **OpenAI 相容格式 + DeepSeek**，不是 Anthropic。依據如下。
+
+### 為什麼不是 Anthropic
+
+`tool_use` / `tool_result` block 結構只有 Anthropic 自己用。
+OpenAI 的 `tool_calls` + `role:"tool"` 是事實標準——DeepSeek、Qwen、Kimi、GLM、
+Groq、以及本地跑的 Ollama／vLLM 全都講這個格式。
+
+一個教「從零打造 harness」的連載，用只有一家能用的格式本身就矛盾。
+觀眾學完想換本地模型，OpenAI 相容路線只要改 `base_url`。
+
+### 為什麼不用 ChatGPT 訂閱 OAuth
+
+Codex CLI 官方支援 ChatGPT 登入（[developers.openai.com/codex/auth](https://developers.openai.com/codex/auth)），
+Cline 等第三方也做了整合。但**不採用**，三個理由，都與授權無關：
+
+1. **會吃掉行數預算**——OAuth 要瀏覽器重導、PKCE、token 儲存與 refresh，光認證就上百行。
+   第一季總預算約 300 行，三分之一花在登入而非四要素上。
+2. **是會碎的地基**——這些端點是官方客戶端的內部實作，不是承諾穩定的公開介面。
+   本 repo 是給觀眾 clone 的交付物，不該押在會隨時變動的東西上。
+3. **觀眾未必有訂閱**，但誰都能充值一點 API 額度。
+
+（另注：Platform API 沒有 `/oauth/authorize`，不存在標準流程能鑄出記在訂閱帳上的 key；
+「Sign in with ChatGPT」截至 2026-04 只在 Codex 工具鏈內出貨。）
+
+### 為什麼整季裸 fetch，不引 SDK
+
+賣點就是「不用任何框架，看見線上真正跑的東西」。
+`chat/completions` 的線格式比 Anthropic 的 block 結構單純，裸寫的行數代價可接受。
+EP02 的轉折因此改為「**加一個工具，然後你會發現 agent 的本質就是一個 while 迴圈**」——
+那本來就是那一集真正的高潮。
+
+### 實測紀錄
+
+`diagnostics/probe-tool-calling.ts`　模型 `deepseek-v4-flash`　每場景 3 次
+
+| 場景 | 結果 | 對教學的意義 |
+|---|---|---|
+| S1 多輪串接 list→read→回答 | **3/3**（3 輪、4–5 次呼叫） | EP02/EP03 主線演示穩定 |
+| S2 單一回覆內多個 tool_calls | **3/3**（單次最多 2 個） | **EP02 翻車點 #4 不必改寫**，併發真的會發生 |
+| S3 工具回錯誤後自行恢復 | **3/3** | EP03「錯誤訊息要可行動」、EP04「拒絕要回 tool_result」成立 |
+
+線格式觀察：
+
+- `function.arguments` 一律是字串 ✅
+- 每個 `tool_call` 都有 `id` ✅
+- 出現過的 `finish_reason`：`tool_calls`、`stop`（無意外值）
+
+⇒ 三項皆符合 OpenAI 規格，教學程式碼可照規格寫，不需為怪行為加補丁。
+
+⚠️ 這是**單一模型在單一時間點**的實測，不是永久事實。換模型或隔一段時間要重跑。
+
+---
+
 ## 連結健檢紀錄
 
 論文與官方文章的 URL 會變。**每一場直播前重新檢查一次**，不要在直播上引一個 404。
