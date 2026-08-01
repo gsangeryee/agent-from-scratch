@@ -1,7 +1,7 @@
-// EP02 — the agent loop. One tool, and the while that turns a chatbot into an agent.
+// EP03 — the loop stays here; the four tools moved to tools.ts to keep it readable.
 import { createInterface } from "node:readline/promises";
-import { readFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
+import { tools, runTool } from "./tools.js";
 
 const API_KEY = process.env.ANTHROPIC_API_KEY ?? "";
 if (!API_KEY) {
@@ -14,29 +14,6 @@ const MAX_TURNS = 10; // A runaway loop costs real money. Two brakes: this and s
 
 const client = new Anthropic({ apiKey: API_KEY });
 const messages: Anthropic.MessageParam[] = [];
-
-const tools: Anthropic.Tool[] = [
-  {
-    name: "read_file",
-    // The description is the model's manual, not a comment for humans.
-    description: "Read a UTF-8 text file from disk. Use this whenever you need the actual contents of a file instead of guessing.",
-    input_schema: {
-      type: "object",
-      properties: { path: { type: "string", description: "Path to the file, relative to the current directory." } },
-      required: ["path"],
-    },
-  },
-];
-
-function runTool(name: string, input: unknown): string {
-  const { path } = input as { path: string };
-  switch (name) {
-    case "read_file":
-      return readFileSync(path, "utf8");
-    default:
-      return `No such tool: ${name}`;
-  }
-}
 
 // The agent loop: ask → did it want a tool? → run it → hand the result back → ask again.
 async function runAgent(): Promise<string> {
@@ -74,7 +51,7 @@ async function runAgent(): Promise<string> {
 }
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-console.log(`agent-from-scratch ep02 — ${MODEL}. Ctrl+C to quit.`);
+console.log(`agent-from-scratch ep03 — ${MODEL}. Ctrl+C to quit.`);
 
 while (true) {
   const line = (await rl.question("\nyou> ")).trim();
