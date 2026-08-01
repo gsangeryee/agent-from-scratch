@@ -1,5 +1,7 @@
-// EP01 — the bare loop. No SDK, no tools: just fetch and a growing messages array.
+// EP02 — the agent loop. One tool, and the while that turns a chatbot into an agent.
 import { createInterface } from "node:readline/promises";
+import { readFileSync } from "node:fs";
+import Anthropic from "@anthropic-ai/sdk";
 
 const API_KEY = process.env.ANTHROPIC_API_KEY ?? "";
 if (!API_KEY) {
@@ -7,45 +9,77 @@ if (!API_KEY) {
   process.exit(1);
 }
 
-const DEBUG = process.env.DEBUG === "1";
 const MODEL = "claude-sonnet-5";
+const MAX_TURNS = 10; // A runaway loop costs real money. Two brakes: this and stop_reason.
 
-type Message = { role: "user" | "assistant"; content: string };
-const messages: Message[] = [];
+const client = new Anthropic({ apiKey: API_KEY });
+const messages: Anthropic.MessageParam[] = [];
 
-async function callClaude(): Promise<string> {
-  const body = { model: MODEL, max_tokens: 1024, messages };
-  if (DEBUG) console.log("\n--- request ---\n" + JSON.stringify(body, null, 2));
-
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": API_KEY,
-      "anthropic-version": "2023-06-01",
+const tools: Anthropic.Tool[] = [
+  {
+    name: "read_file",
+    // The description is the model's manual, not a comment for humans.
+    description: "Read a UTF-8 text file from disk. Use this whenever you need the actual contents of a file instead of guessing.",
+    input_schema: {
+      type: "object",
+      properties: { path: { type: "string", description: "Path to the file, relative to the current directory." } },
+      required: ["path"],
     },
-    body: JSON.stringify(body),
-  });
+  },
+];
 
-  const json = (await res.json()) as { content: { text: string }[] };
-  if (DEBUG) console.log("\n--- response ---\n" + JSON.stringify(json, null, 2));
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(json)}`);
+function runTool(name: string, input: unknown): string {
+  const { path } = input as { path: string };
+  switch (name) {
+    case "read_file":
+      return readFileSync(path, "utf8");
+    default:
+      return `No such tool: ${name}`;
+  }
+}
 
-  // The response content is a list of blocks. With no tools, every block is text.
-  return json.content.map((block) => block.text).join("");
+// The agent loop: ask → did it want a tool? → run it → hand the result back → ask again.
+async function runAgent(): Promise<string> {
+  for (let turn = 0; turn < MAX_TURNS; turn++) {
+    const reply = await client.messages.create({ model: MODEL, max_tokens: 1024, tools, messages });
+
+    // Push the assistant turn *before* the results, or the model can't see what it asked for
+    // and will request the same tool forever.
+    messages.push({ role: "assistant", content: reply.content });
+
+    if (reply.stop_reason !== "tool_use") {
+      return reply.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+    }
+
+    // A single turn can ask for several tools. All results go back in ONE user message.
+    const results: Anthropic.ToolResultBlockParam[] = [];
+    for (const block of reply.content) {
+      if (block.type !== "tool_use") continue;
+      console.log(`  [tool] ${block.name} ${JSON.stringify(block.input)}`);
+      try {
+        results.push({ type: "tool_result", tool_use_id: block.id, content: runTool(block.name, block.input) });
+      } catch (err) {
+        // Hand failures to the model as a result, not as a crash — it can recover.
+        results.push({
+          type: "tool_result",
+          tool_use_id: block.id,
+          content: `Error: ${(err as Error).message}`,
+          is_error: true,
+        });
+      }
+    }
+    messages.push({ role: "user", content: results });
+  }
+  return `Stopped after ${MAX_TURNS} turns.`;
 }
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-console.log(`agent-from-scratch ep01 — ${MODEL}${DEBUG ? " [debug]" : ""}. Ctrl+C to quit.`);
+console.log(`agent-from-scratch ep02 — ${MODEL}. Ctrl+C to quit.`);
 
 while (true) {
   const line = (await rl.question("\nyou> ")).trim();
   if (!line) continue;
 
   messages.push({ role: "user", content: line });
-  const reply = await callClaude();
-  // Append the reply too, or the model starts every turn with amnesia.
-  messages.push({ role: "assistant", content: reply });
-
-  console.log("\nclaude> " + reply);
+  console.log("\nclaude> " + (await runAgent()));
 }
