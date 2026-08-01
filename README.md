@@ -14,15 +14,34 @@
 ## 環境要求
 
 - Node.js 22 以上（需要全域 `fetch`）
-- 一組 Anthropic API key
+- 一組 API key。預設用 DeepSeek，但任何 OpenAI 相容端點都可以——見下方「換一個模型」
 
 ## 安裝與執行
 
 ```bash
 npm install
-export ANTHROPIC_API_KEY=sk-ant-...
+export API_KEY=sk-...
 npx tsx src/index.ts
 ```
+
+### 換一個模型
+
+這個專案講的是 **OpenAI 相容**的線格式（`/v1/chat/completions`），
+所以換供應商只是換一個環境變數：
+
+```bash
+# DeepSeek（預設）
+export BASE_URL=https://api.deepseek.com/v1  MODEL=deepseek-v4-flash
+
+# OpenAI
+export BASE_URL=https://api.openai.com/v1    MODEL=gpt-5.2
+
+# 本機 Ollama，不用 key
+export BASE_URL=http://localhost:11434/v1    MODEL=qwen3
+```
+
+DeepSeek、OpenAI、Groq、Together、Qwen、Kimi、GLM 以及本機的 Ollama／vLLM
+講的都是同一套格式。選型依據與實測記錄見 [docs/references.md](docs/references.md)。
 
 想看送出去的原始 request / response JSON：
 

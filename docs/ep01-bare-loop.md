@@ -8,7 +8,7 @@
 
 ## 1. 這一集的目標
 
-**跑通一次 Anthropic Messages API 呼叫，並用一個 `messages` 陣列把多輪對話串起來。**
+**跑通一次 OpenAI 相容的 `/v1/chat/completions` 呼叫，並用一個 `messages` 陣列把多輪對話串起來。**
 
 ---
 
@@ -18,7 +18,7 @@
 
 ```bash
 npm install
-export ANTHROPIC_API_KEY=sk-ant-...
+export API_KEY=sk-...
 npx tsx src/index.ts
 ```
 
@@ -57,7 +57,7 @@ DEBUG=1 npx tsx src/index.ts
 
 | 不做 | 為什麼 |
 |---|---|
-| 不用 `@anthropic-ai/sdk` | 這一集的教學重點就是讓觀眾看到線上的原始 JSON。SDK 會把它包起來。EP02 才換 SDK。 |
+| 不用任何供應商 SDK | 這一集的教學重點就是讓觀眾看到線上的原始 JSON。SDK 會把它包起來。**第一季整季都不用**——見 `AGENTS.md`。 |
 | 不用串流 | 串流解析會淹沒教學重點。第一季全程非串流。 |
 | 不用 `dotenv` | 少一個依賴。`export` 或 `node --env-file` 就夠了。 |
 | 不做錯誤重試 / 超時 | 可讀性優先。見 `AGENTS.md`。 |
@@ -113,32 +113,50 @@ EP01 的理念配額只有一格，用在分界上。
 
 ```json
 {
-  "model": "claude-sonnet-5",
-  "max_tokens": 1024,
+  "model": "deepseek-v4-flash",
   "messages": [
     { "role": "user", "content": "你好" }
   ]
 }
 ```
 
-**收回來的東西**：
+**收回來的東西**（實測擷取，非照規格編造）：
 
 ```json
 {
-  "id": "msg_...",
-  "type": "message",
-  "role": "assistant",
-  "content": [ { "type": "text", "text": "你好！..." } ],
-  "stop_reason": "end_turn",
-  "usage": { "input_tokens": ..., "output_tokens": ... }
+  "id": "d81b22b0-...",
+  "object": "chat.completion",
+  "model": "deepseek-v4-flash",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "你好！很高兴见到你。有什么我可以帮你的吗？😊",
+        "reasoning_content": "We need answer in Chinese..."
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": { "prompt_tokens": 84, "completion_tokens": 47, "total_tokens": 131 }
 }
 ```
 
 三個要記住的事實：
 
 1. **這是一個無狀態的 HTTP 請求。** 伺服器不記得你是誰。「記憶」完全來自你每次重新送上去的那個 `messages` 陣列。
-2. **`content` 是一個陣列，不是字串。** 現在裡面只有 `text` block——下一集會多出別的型別，這個伏筆現在埋下。
-3. **`stop_reason` 現在永遠是 `end_turn`。** 下一集它會變。
+2. **回覆包在 `choices[0].message` 裡。** 現在 `content` 就是一個字串——下一集它會變成 `null`，
+   而真正的內容會跑到旁邊一個叫 `tool_calls` 的欄位去。這個伏筆現在埋下。
+3. **`finish_reason` 現在永遠是 `stop`。** 下一集它會變成 `tool_calls`。
+
+### 順帶提一句：`reasoning_content`
+
+DeepSeek 這類推理模型會多回一個 `reasoning_content`，裝的是它的思考過程。
+**這不是 OpenAI 規格的一部分**，換成別的模型可能沒有。
+
+我們的程式完全不理它——只讀 `choices[0].message.content`。
+提這件事只是為了讓觀眾知道：**線上真實跑的東西，永遠可能比規格多。**
+（30 秒帶過，不要展開講推理模型。）
 
 一句話收掉：**它只會說話，不會做事。**
 
@@ -148,9 +166,9 @@ EP01 的理念配額只有一格，用在分界上。
 
 | 症狀 | 原因 | 說明 |
 |---|---|---|
-| `ANTHROPIC_API_KEY is not set` | 環境變數沒讀到。最常見是 `.env` 建好了但沒 export，以為程式會自己讀 | 第一季不引 `dotenv`，所以 `.env` 只是給人看的範本，要 `export` 或 `--env-file=.env` |
+| `API_KEY is not set` | 環境變數沒讀到。最常見是 `.env` 建好了但沒 export，以為程式會自己讀 | 第一季不引 `dotenv`，所以 `.env` 只是給人看的範本，要 `export` 或 `--env-file=.env` |
 | `fetch is not defined` | Node 版本低於 18 / 低於 22 | 先 `node -v`。這個專案要求 Node 22+ |
-| `401 authentication_error` | key 貼錯、貼到多餘的空白或引號 | 用 `echo ${#ANTHROPIC_API_KEY}` 看長度，不要直接印 key |
+| `401 authentication_error` | key 貼錯、貼到多餘的空白或引號 | 用 `echo ${#API_KEY}` 看長度，不要直接印 key |
 | 模型每一輪都失憶 | **忘了把 assistant 的回覆 append 回 `messages`** | 本集最重要的翻車點，也是真實世界裡最高頻的錯誤 |
 | `400 invalid_request_error` 說 messages 順序不對 | 連續兩個 `user` role，通常是上一題的副作用 | `messages` 必須 user / assistant 交替 |
 | 想改成串流結果卡住 | 自己加了 `stream: true` | 第一季全程非串流，串流解析會蓋掉教學重點 |

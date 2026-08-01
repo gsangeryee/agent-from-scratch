@@ -34,9 +34,13 @@
 
 每一集的程式碼增量都有行數預算，寫在各集文件的「程式碼增量」一節裡。
 
-- EP01：`src/index.ts` ≤ 60 行
-- EP02：`src/index.ts` ≤ 100 行（總量，不是增量）
+- EP01：`src/index.ts` ≤ 60 行（實際 49）
+- EP02：`src/index.ts` ≤ 100 行（總量，不是增量。**實際剛好 100，已在上限**）
 - EP03 起：見各集文件
+
+⚠️ EP02 卡在上限這件事要記住：裸 fetch 比用 SDK 多花約 15 行，全部花在手寫型別上。
+**EP02 之後要往 `index.ts` 加任何東西，都得先砍掉別的。**
+這也是 EP03 拆出 `tools.ts` 的實據——拆完 `index.ts` 從 100 行回到 75 行。
 
 **超預算要先問我**，不要自己決定「這次多 20 行沒關係」。
 砍功能，不要砍可讀性；砍註解之前先砍功能。
@@ -48,10 +52,13 @@
 第一季的完整依賴清單：
 
 ```
-@anthropic-ai/sdk   zod   tsx   typescript   @types/node
+zod   tsx   typescript   @types/node
 ```
 
 就這五個。要加任何東西——包括 `dotenv`、`chalk`、`commander`、任何 test runner——**必須先問我**。
+
+**也不引任何供應商 SDK**（`openai`、`@anthropic-ai/sdk` 之類）。第一季整季裸 `fetch`——
+賣點就是讓觀眾看見線上真正跑的東西，SDK 會把它包起來。
 
 也不使用任何 agent 框架（LangChain、Agent SDK、LlamaIndex 之類）。
 這個連載教的就是 loop 本身，任何框架都會把它藏起來。

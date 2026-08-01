@@ -11,7 +11,7 @@
 
 ## 1. 這一集的目標
 
-**加入一個 `read_file` 工具：處理 `tool_use`、執行、把 `tool_result` 塞回 `messages`、繼續迴圈，直到模型不再要求呼叫工具。**
+**加入一個 `read_file` 工具：處理 `tool_calls`、執行、把每個結果當成一則 `tool` 訊息塞回 `messages`、繼續迴圈，直到模型不再要求呼叫工具。**
 
 ---
 
@@ -37,31 +37,32 @@ claude> notes.txt 裡寫的是你今天的三件待辦：⋯⋯
 |---|---|---|
 | `src/index.ts` | 改寫 | **總量 ≤ 100 行**（不是增量） |
 
-**這一集換用 `@anthropic-ai/sdk`。**
+**這一集仍然是裸 `fetch`。** 第一季整季都不引 SDK——見 `AGENTS.md`。
 
-### 為什麼上一集不用 SDK、這一集用
+### 這一集的行數會很緊
 
-這是一個教學設計，不是隨便換的：
+裸 fetch 的代價全在手寫型別上：`tool_calls`、`tool` 訊息、`content` 可能是 `null`，
+這些用 SDK 的話型別是現成的。**實際寫完剛好 100 行，卡在上限。**
 
-- EP01 用裸 `fetch`，是為了讓人看見線上真正跑的 JSON 長什麼樣。這件事只需要做一次。
-- 從 EP02 開始有 `tool_use` / `tool_result` block，型別會變複雜。SDK 提供的 TypeScript 型別能讓程式碼短很多——而**行數就是這個專案的預算**。
-- 一句話收：「我們先看過赤裸的樣子，所以現在有資格用包裝過的。」
+這件事要在直播上講清楚，它是 EP03 拆檔案的伏筆：
+**這個檔案已經滿了，再加任何東西都得先砍掉別的。**
 
 ### 增量的四個部分
 
 ```
-1. 工具定義        name / description / input_schema        ~12 行
+1. 工具定義        type:"function" + name / description / parameters   ~14 行
 2. 工具執行        一個 switch，目前只有一個 case            ~8 行
-3. agent loop      while：呼叫 → 檢查 stop_reason →
-                   執行工具 → 塞回 tool_result → 再呼叫      ~25 行
+3. agent loop      while：呼叫 → 檢查 finish_reason →
+                   逐個執行工具 → 各塞一則 tool 訊息 → 再呼叫  ~25 行
 4. REPL            改成呼叫 agent loop 而不是直接呼叫 API    ~5 行
 ```
 
 ### 最可能超預算的地方（實作前先想好怎麼砍）
 
-1. **多個 `tool_use` block 的處理**——正確做法是 `.filter()` + `map` 收集所有結果放進**同一則** user 訊息。寫成迴圈很容易膨脹。
-2. **`content` block 的型別窄化**——TypeScript strict 下處理 union type 很吃行數。用 SDK 的型別 + 一次 `filter` 解決，不要寫 type guard 函式。
-3. **工具執行的錯誤處理**——檔案不存在時要回 `tool_result` 而不是 throw。一個 `try/catch` 就夠，不要做錯誤型別。
+1. **手寫的 `Message` union 型別**——`user` / `assistant`（可能帶 `tool_calls`）/ `tool`（帶 `tool_call_id`）
+   三種形狀。這是裸 fetch 最吃行數的地方，但也是觀眾唯一能看清線格式的地方。
+2. **多個 `tool_calls` 的處理**——每個都要 push 一則獨立的 `tool` 訊息。用一個 `for` 就好，不要抽函式。
+3. **工具執行的錯誤處理**——檔案不存在時要回一則 `tool` 訊息而不是 throw。一個 `try/catch` 就夠，不要做錯誤型別。
 
 砍功能的優先順序：先砍工具輸出的截斷、再砍最大輪數的可設定性（寫死常數）、再砍 `[tool]` 的美化輸出。
 
@@ -73,9 +74,9 @@ claude> notes.txt 裡寫的是你今天的三件待辦：⋯⋯
 
 **ReAct 的 Thought / Action / Observation 結構，以及為什麼幾乎所有 agent harness 的迴圈都長這樣。**
 
-- **Thought**：模型決定要做什麼（在我們的程式碼裡，就是模型回傳的那個 `tool_use` block）
+- **Thought**：模型決定要做什麼（在我們的程式碼裡，就是回覆裡那個 `tool_calls` 陣列）
 - **Action**：我們執行它（`switch` 裡的那一行）
-- **Observation**：結果塞回去（那則 `tool_result` 訊息）
+- **Observation**：結果塞回去（那幾則 `role: "tool"` 訊息）
 - 然後回到 Thought，直到不再需要行動
 
 **來源**：
@@ -140,10 +141,24 @@ claude> notes.txt 裡寫的是你今天的三件待辦：⋯⋯
 
 | # | 症狀 | 原因 | 怎麼處理 |
 |---|---|---|---|
-| 1 | 模型無限重複要求呼叫同一個工具 | **忘了把 assistant 那則 `tool_use` 訊息也 append 回 `messages`**——只塞了 `tool_result`，模型看不到自己剛剛要求過 | **最高頻錯誤**。順序是：先 push assistant 的完整回覆，再 push 帶 `tool_result` 的 user 訊息 |
-| 2 | `400 invalid_request_error`：tool_use_id 對不上 | `tool_result` 的 `tool_use_id` 沒有對到 `tool_use` block 的 `id` | 這個 id 是 API 給的，不是我們產的 |
-| 3 | 迴圈跑不停 | 沒有終止條件，或終止條件寫錯 | 兩層保險：`stop_reason !== "tool_use"` 就 break，外加一個最大輪數常數（寫死 10）。**兩個都要有** |
-| 4 | 一次回覆有多個 `tool_use` block，只處理了第一個 | 用了 `content.find()` 而不是 `filter()` | 全部執行，結果放進**同一則** user 訊息的 `content` 陣列裡——不是分成多則訊息 |
-| 5 | 檔案不存在時整個程式崩潰 | 工具執行 throw 出去了 | 錯誤要包成 `tool_result` 回給模型（可以帶 `is_error: true`），讓模型自己決定怎麼辦。**這是工具設計的第一課，EP03 會展開** |
-| 6 | `content` 是字串時炸掉 | 沒有工具的那一輪，SDK 回的 block 型別不同 | 用 `block.type === "tool_use"` 過濾，不要假設 |
+| 1 | 模型無限重複要求呼叫同一個工具 | **忘了把 assistant 那則帶 `tool_calls` 的回覆也 append 回 `messages`**——只塞了結果，模型看不到自己剛剛要求過 | **最高頻錯誤**。順序是：先 push assistant 的完整回覆（含 `tool_calls`），再 push 每一則 `tool` 訊息 |
+| 2 | `400`：`tool_call_id` 對不上 | `tool` 訊息的 `tool_call_id` 沒有對到 `tool_calls[i].id` | 這個 id 是 API 給的，不是我們產的。畫一條線把兩邊連起來 |
+| 3 | 迴圈跑不停 | 沒有終止條件，或終止條件寫錯 | 兩層保險：`finish_reason !== "tool_calls"` 就 break，外加一個最大輪數常數（寫死 10）。**兩個都要有** |
+| 4 | 一次回覆有多個 `tool_calls`，只處理了第一個 | 用了 `[0]` 而不是迴圈 | **全部執行，每一個各回一則 `tool` 訊息**，而且要在下一次請求之前全部 push 完。少回一則模型就會報錯 |
+| 5 | 檔案不存在時整個程式崩潰 | 工具執行 throw 出去了 | 錯誤要包成 `tool` 訊息回給模型，讓它自己決定怎麼辦。**這是工具設計的第一課，EP03 會展開** |
+| 6 | `JSON.parse` 炸掉 | `function.arguments` 是**字串**不是物件，而且可能是空字串 | `JSON.parse(argsJson \|\| "{}")`。實測 DeepSeek 一律回字串，符合規格 |
 | 7 | 讀到 repo 外的檔案 | 沒有做路徑限制 | **這一集刻意不處理**——它是個真問題，EP04 專門解決。不要提前實現 |
+
+### ⚠️ #4 與 Anthropic 格式的差異（備稿時務必分清）
+
+同一個原則、兩種機制，講錯會讓看過 Anthropic 教學的觀眾困惑：
+
+| | Anthropic | **OpenAI 相容（本季採用）** |
+|---|---|---|
+| 模型要求工具 | `content` 裡的 `tool_use` block | `message.tool_calls` 陣列 |
+| 回結果 | 全部塞進**同一則** `user` 訊息的 `content` 陣列 | **每個結果一則獨立的 `role: "tool"` 訊息** |
+| 配對欄位 | `tool_use_id` | `tool_call_id` |
+| 停止訊號 | `stop_reason` | `finish_reason` |
+
+**共通的原則沒變**：一次回覆要求的所有工具，結果都必須在下一次請求之前全部交回去。
+變的只是「裝在幾則訊息裡」。
