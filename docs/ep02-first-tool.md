@@ -24,7 +24,7 @@ you> 這個資料夾裡的 notes.txt 寫了什麼？我沒印象了
 
   [tool] read_file { path: "notes.txt" }
 
-claude> notes.txt 裡寫的是你今天的三件待辦：⋯⋯
+model> notes.txt 裡寫的是你今天的三件待辦：⋯⋯
 ```
 
 關鍵在於：**沒有人叫它讀檔案，它自己決定要讀。**

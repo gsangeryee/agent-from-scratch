@@ -22,7 +22,7 @@ you> 幫我把啟動訊息裡的 "Ctrl+C to quit" 改成中文
   [tool] read_file  { path: "src/index.ts" }
   [tool] edit_file  { path: "src/index.ts", ... }
 
-claude> 改好了。重啟就會看到中文的提示。
+model> 改好了。重啟就會看到中文的提示。
 ```
 
 **這是整季最有衝擊力的一步。** 第一次看到 agent 動自己的程式碼。

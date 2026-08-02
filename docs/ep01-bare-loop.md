@@ -23,15 +23,15 @@ npx tsx src/index.ts
 ```
 
 ```
-agent-from-scratch ep01 — claude-sonnet-5. Ctrl+C to quit.
+agent-from-scratch ep01 — deepseek-v4-flash. Ctrl+C to quit.
 
 you> 你好
 
-claude> 你好！有什麼我可以幫忙的嗎？
+model> 你好！有什麼我可以幫忙的嗎？
 
 you> 我剛剛跟你說了什麼？
 
-claude> 你剛剛跟我說了「你好」。
+model> 你剛剛跟我說了「你好」。
 ```
 
 以及一個開關，讓他們看見線路上真正跑的是什麼：
@@ -51,7 +51,7 @@ DEBUG=1 npx tsx src/index.ts
 | `src/index.ts` | 新建 | **≤ 60 行** |
 | `package.json` / `tsconfig.json` / `.env.example` / `.gitignore` | 新建 | 不計入 |
 
-實際：**51 行**。
+實際：**49 行**。
 
 ### 這一集刻意不做的事
 
@@ -66,8 +66,8 @@ DEBUG=1 npx tsx src/index.ts
 ### 程式碼的三個部分
 
 ```
-1. 設定           API key、DEBUG 開關、模型名稱          ~10 行
-2. callClaude()   裸 fetch 打 /v1/messages               ~20 行
+1. 設定           API key、BASE_URL、MODEL、DEBUG 開關    ~12 行
+2. callModel()    裸 fetch 打 /v1/chat/completions       ~18 行
 3. REPL           讀 stdin → push → 呼叫 → push → 印     ~15 行
 ```
 
