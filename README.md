@@ -74,6 +74,20 @@ git checkout ep02
 git checkout main
 ```
 
+### 你可能會看到另一組 `anthropic/*` tag
+
+第一季原本是照 Anthropic Messages API 寫的，後來整季改成 **OpenAI 相容格式**——
+因為 `tool_calls` 是事實標準，DeepSeek、OpenAI、Groq 到本機 Ollama 都講這一套，
+而 Anthropic 的 `tool_use` block 只有 Anthropic 自己用。
+一個教「從零打造 harness」的連載，不該把觀眾鎖在單一供應商上。
+
+舊版沒有刪，完整留在 `anthropic/ep01`–`anthropic/ep05` 與 `anthropic-season1` 分支。
+
+**跟著影片學請用不帶前綴的 `ep01`–`ep05`。**
+`anthropic/*` 只在你想對照兩種線格式的差異時才有用——
+兩者的差異整理在 [docs/ep02-first-tool.md](docs/ep02-first-tool.md) 的翻車點小節。
+選型的完整理由與實測記錄見 [docs/references.md](docs/references.md)。
+
 ---
 
 ## 第一季：五集
