@@ -4,6 +4,36 @@
 
 ---
 
+## 標題結構（單一來源）
+
+三層固定，其他文件一律引用本節，不各自改寫：
+
+| 層級 | 內容 |
+|---|---|
+| 系列大標題 | 從零手寫 AI Agent |
+| 第一季標題 | Agent Harness：Loop・Tools・Context・Control |
+| 單集小標題 | `EPNN｜英文要素名：中文問句或結果` |
+
+單集小標題完整清單：
+
+```text
+EP01｜Conversation State：少一筆就失憶
+EP02｜Agent Loop：誰決定下一步？
+EP03｜Tool Interface：讓 Agent 真的動手
+EP04｜Control Mechanisms：會先問就安全嗎？
+EP05｜Session Persistence：關掉再開還能續接
+EP06｜Context Management：Agent 該記住什麼、忘掉什麼？
+```
+
+這是內部與教學文檔的命名，**不是 YouTube 發布標題**。發布標題由
+`04_Analytics/titling-playbook.md` 決定，通常把要素名與具體交付物放前面，
+系列名與 EP 編號只放後綴、簡介或片尾。
+
+歷史名稱《AI Agent 從零打造》與《從零手把手實現一個 AI Agent》已停用。
+後者仍留在 `ep01` tag 內的 README，那是當集程式碼快照，不追溯修改。
+
+---
+
 ## 全季論點
 
 > **harness 才是主要的效能槓桿，不是模型能力。**
