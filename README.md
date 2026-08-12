@@ -1,6 +1,6 @@
 # agent-from-scratch
 
-直播／影片連載《從零手寫 AI Agent》的配套程式碼庫。
+教學長影片系列《從零手寫 AI Agent》的配套程式碼庫。
 
 不使用任何 agent 框架。第一季用大約三百行 TypeScript，從一個裸的 `fetch` 開始，
 做出一個符合學術上充要定義的 **agent harness**——agent loop、工具介面、上下文管理、控制機制，四個要素都齊。
@@ -94,13 +94,13 @@ git checkout main
 
 | 集 | 主題 | 對應 harness 要素 | 文件 |
 |---|---|---|---|
-| EP01 | 裸迴圈：這還不是 Agent | agent loop | [ep01-bare-loop.md](docs/ep01-bare-loop.md) |
+| EP01 | 裸對話迴圈：記憶只是一個 `messages` 陣列 | 模型呼叫／對話狀態（前置） | [ep01-bare-loop.md](docs/ep01-bare-loop.md) |
 | EP02 | 第一個工具：Agent 的本質是一個 while 迴圈 | agent loop | [ep02-first-tool.md](docs/ep02-first-tool.md) |
 | EP03 | 四件套與工具設計 | 工具介面 | [ep03-four-tools.md](docs/ep03-four-tools.md) |
 | EP04 | 權限：控制機制 | 控制機制 | [ep04-permissions.md](docs/ep04-permissions.md) |
 | EP05 | 會話持久化與重放 | 上下文管理 | [ep05-persistence.md](docs/ep05-persistence.md) |
 
-完整教學大綱（含直播場次拆分、理念注入原則）：[docs/curriculum-s1.md](docs/curriculum-s1.md)
+完整教學大綱（含五支獨立長影片、理念注入原則與製作交接）：[docs/curriculum-s1.md](docs/curriculum-s1.md)
 
 ---
 

@@ -2,7 +2,7 @@
 
 本連載的來源紀律（同時寫在 `AGENTS.md`）：
 
-> 只使用 **Anthropic / OpenAI / Google 官方文章**、**arXiv 論文**、以及**開源專案自己的 README 與文件**。
+> 只使用 **產品方官方文章／API 文件**、**arXiv 論文**、以及**開源專案自己的 README 與文件**。
 > 不引用第三方部落格、個人教程、聚合站、二手轉述。
 > 引用具體數字時必須標注來源。
 
@@ -31,29 +31,32 @@
 
 **支撐什麼論點**：**harness 才是主要的效能槓桿，不是模型能力。** LangChain 只改 harness、不換模型，把編碼 agent 從 Terminal Bench 2.0 第 30 名推進前 5。
 
-> ⚠️ **引用時必須標注來源與前提**：這是單一團隊在單一 benchmark 上的結果，不是普適定律。上直播時要說清楚「這是 LangChain 自己公布的數字」。
+> ⚠️ **引用時必須標注來源與前提**：這是單一團隊在單一 benchmark 上的結果，不是普適定律。影片中要說清楚「這是 LangChain 自己公布的數字」。
 
 ---
 
-## EP01 · 裸迴圈
+## EP01 · 裸對話迴圈
 
 | 標題 | 來源方 | URL |
 |---|---|---|
-| Building Effective Agents | Anthropic | https://www.anthropic.com/research/building-effective-agents |
+| Building effective agents | Anthropic | https://www.anthropic.com/engineering/building-effective-agents |
 
 **支撐什麼論點**：workflow 與 agent 的分界——workflow 是預先寫死的路徑編排，agent 是模型自己決定下一步做什麼、用什麼工具。
 這一集收尾那句「它還不是一個 agent」，分量全靠這個分界撐起來。
 同時也支撐「從最簡單的做起、不要一開始就上框架」這個工程建議。
 
-**時長預算**：3–5 分鐘，只講這一件事。
+**份量上限**：放在程式跑通之後，只講這一件事；不得超過成片的 20%。
 
 ---
 
 | 標題 | 來源方 | URL |
 |---|---|---|
-| Messages API / Tool use overview | Anthropic（API 文件） | https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview |
+| Chat Completions API | OpenAI（API 文件） | https://developers.openai.com/api/reference/resources/chat |
+| Chat Completions API | DeepSeek（API 文件） | https://api-docs.deepseek.com/api/create-chat-completion/ |
+| Multi-round Conversation | DeepSeek（API 指南） | https://api-docs.deepseek.com/guides/multi_round_chat/ |
+| Models & Pricing | DeepSeek（API 文件） | https://api-docs.deepseek.com/quick_start/pricing/ |
 
-**支撐什麼論點**：`DEBUG=1` 打出來的 request / response 欄位長什麼樣、`content` 為什麼是一個 block 陣列。EP01 只當欄位對照表用，不展開講 tool use。
+**支撐什麼論點**：Chat Completions 以一份 `messages` 清單產生回覆；DeepSeek 的 `/chat/completions` 是無狀態 API，多輪對話需要客戶端把先前的 user／assistant 歷史重新傳入；`deepseek-v4-flash` 是 2026-08-12 官方文件列出的當前模型。OpenAI-compatible 代表核心介面相容，不代表供應商擴充欄位與錯誤行為完全一致。
 
 ---
 
@@ -96,7 +99,7 @@
 
 | 標題 | 來源方 | URL |
 |---|---|---|
-| Writing Effective Tools for Agents | Anthropic | https://www.anthropic.com/engineering/writing-effective-tools-for-agents |
+| Writing Effective Tools for Agents | Anthropic | https://www.anthropic.com/engineering/writing-tools-for-agents |
 
 **支撐什麼論點**：**工具設計就是 agent 的 UX。** 命名、schema、錯誤訊息、回傳值約定，都是在給模型設計介面。這一集理念部分的主幹。
 
@@ -112,7 +115,7 @@
 
 | 標題 | 來源方 | URL |
 |---|---|---|
-| Function Calling | OpenAI（API 文件） | https://platform.openai.com/docs/guides/function-calling |
+| Function Calling | OpenAI（API 文件） | https://developers.openai.com/api/docs/guides/function-calling |
 
 **支撐什麼論點**：對照組——兩家的 schema 格式不同，但「用 JSON Schema 描述工具」這件事是共識。順帶說明我們為什麼用 zod 產生 schema。
 
@@ -140,9 +143,9 @@
 
 | 標題 | 來源方 | URL |
 |---|---|---|
-| Beyond Permission Prompts | Anthropic | https://www.anthropic.com/engineering/beyond-permission-prompts |
+| Beyond Permission Prompts | Anthropic | https://www.anthropic.com/engineering/claude-code-sandboxing |
 
-**支撐什麼論點**：**權限判斷不能交給自然語言。** 寫在 prompt 裡的限制可以被說服，寫在程式碼裡的不行。以及：按命令名做允許清單是不夠的——同一個二進位檔，參數不同危險程度完全不同（`rm file.txt` 和 `rm -rf /` 是同一個命令）。可靠的做法是按**意圖**分類。
+**支撐什麼論點**：自然語言限制可以影響模型行為，但不能提供檔案、網路或程序層的技術強制；控制點應在模型之外執行。按命令首詞做允許清單同樣不夠——完整 payload、作用範圍與使用者授權都會改變風險。依 action impact／意圖分類可以改善決策，但分類器仍有殘餘風險，也不是 sandbox。
 
 ---
 
@@ -150,9 +153,9 @@
 |---|---|---|
 | Claude Code Auto Mode: A Safer Way to Skip Permissions | Anthropic | https://www.anthropic.com/engineering/claude-code-auto-mode |
 
-**支撐什麼論點**：**「每次都問」等於沒問。** 使用者會批准 **93%** 的權限請求，批准疲勞讓確認流程失去意義。正確做法是分級——唯讀操作直接放行，破壞性操作才攔。
+**支撐什麼論點**：高頻 permission prompts 會造成批准疲勞；Anthropic 報告 Claude Code 使用者批准 **93%** 的權限請求。這是該產品情境的觀察，不是所有使用者的通則，也不表示人工審查在高風險場景沒有價值。可擴充方向是把低風險操作放在明確邊界內，將具真實 downside 的動作升級到人工、sandbox 或分類器。
 
-> ⚠️ **引用時必須標注來源**：93% 這個數字出自這篇，不是出自《Beyond Permission Prompts》。上直播不要記混。
+> ⚠️ **引用時必須標注來源**：93% 這個數字出自這篇，不是出自《Beyond Permission Prompts》。正式錄製時不要記混。
 
 ---
 
@@ -178,7 +181,7 @@
 |---|---|---|
 | The Design Space of Today's and Future AI Agent Systems | arXiv 2604.14228 | https://arxiv.org/abs/2604.14228 |
 
-**支撐什麼論點**：逆向 Claude Code 架構得到的五階段漸進壓縮策略。EP05 **只用來預告第二季**，不展開講。
+**歷史備查，不進 EP05 主線**：這是研究性架構分析，不是 Claude Code 官方文件。EP05 只用本集可見的 context growth 建立第二季問題；若第二季要引用這篇，需重新核對方法、版本與可重複性。
 
 ---
 
@@ -229,7 +232,7 @@
 ### pi 原始碼查證紀錄（2026-07-27，`main` 分支）
 
 EP03 與 EP04 引用了 pi 的工具設計。**這些結論讀自原始碼，不是官方文件**，因此依照本專案的紀律，
-標記為**版本相關的事實**，不是永久事實。每季開播前重新確認。
+標記為**版本相關的事實**，不是永久事實。每季正式錄製前重新確認。
 
 | 查到什麼 | 檔案 | 用在哪 |
 |---|---|---|
@@ -337,7 +340,7 @@ EP02 的轉折因此改為「**加一個工具，然後你會發現 agent 的本
 
 ## 連結健檢紀錄
 
-論文與官方文章的 URL 會變。**每一場直播前重新檢查一次**，不要在直播上引一個 404。
+論文與官方文章的 URL 會變。**每支影片正式錄製前重新檢查一次**，不要在影片中引用 404。
 
 檢查結果請追加在這一節，格式：日期 + 打不開的連結清單。找不到就直接記錄「打不開」，**不要自己猜替代連結**。
 
@@ -356,7 +359,7 @@ EP02 的轉折因此改為「**加一個工具，然後你會發現 agent 的本
 同一次檢查中 `anthropic.com/engineering/` 底下其他連結都是 200，所以**不是站台整體問題，是這兩個路徑本身不存在或已搬移**。
 
 > **未處理，等待人工確認。** 依照本專案的來源紀律，這裡不填猜測的替代連結。
-> 第二場、第三場直播前必須先確認正確 URL，或改用其他一手來源支撐該集論點。
+> EP03、EP04 正式錄製前必須先確認正確 URL，或改用其他一手來源支撐該集論點。
 
 #### ⚠️ 被機器人防護擋住，人工複驗後確認存在
 
@@ -364,9 +367,17 @@ EP02 的轉折因此改為「**加一個工具，然後你會發現 agent 的本
 |---|---|
 | https://openai.com/index/harness-engineering/ | curl 403（Cloudflare）→ 瀏覽器可開，標題〈Harness engineering: leveraging Codex in an agent-first world〉✅ |
 | https://openai.com/index/unrolling-the-codex-agent-loop/ | curl 403（Cloudflare）→ 瀏覽器可開，標題〈Unrolling the Codex agent loop〉✅ |
-| https://techcommunity.microsoft.com/blog/appsonazureblog/context-engineering-lessons-from-building-azure-sre-agent/4481200/ | curl 403、瀏覽器也被 Azure WAF 擋下 → **無法自動驗證**，直播前請手動開一次確認 |
+| https://techcommunity.microsoft.com/blog/appsonazureblog/context-engineering-lessons-from-building-azure-sre-agent/4481200/ | curl 403、瀏覽器也被 Azure WAF 擋下 → **無法自動驗證**，正式錄製前請手動開一次確認 |
 | https://arxiv.org/abs/2604.14228 | 首次逾時（arXiv 限流），重試 200 ✅ |
 
 #### ✅ 其餘 21 條全部 200
 
 Anthropic 其他 5 條、Claude／OpenAI API 文件 3 條、arXiv 4 條、LangChain 1 條、GitHub 與 agentskills.io 共 7 條。
+
+### 健檢紀錄：2026-08-12（EP02–EP05 Phase 1）
+
+- Anthropic〈Writing effective tools for agents — with agents〉的現行路徑確認為 `https://www.anthropic.com/engineering/writing-tools-for-agents`；
+- Anthropic〈Beyond permission prompts: making Claude Code more secure and autonomous〉的現行路徑確認為 `https://www.anthropic.com/engineering/claude-code-sandboxing`；
+- OpenAI Function Calling 改用現行 Developers 路徑 `https://developers.openai.com/api/docs/guides/function-calling`；
+- DeepSeek Tool Calls、OpenAI〈Unrolling the Codex Agent Loop〉、Anthropic Auto Mode、Context Engineering 均可由官方頁開啟；
+- Microsoft Azure SRE 文章未作為 EP03 的核心因果證據；正式錄製若要引用該文的具體指標，仍須由人工在瀏覽器重新確認原文、評估口徑與數字。
