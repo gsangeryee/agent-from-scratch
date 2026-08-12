@@ -1,4 +1,4 @@
-// EP05 — context management. Append-only JSONL, resume, and replay.
+// EP05 — session persistence. Append-only JSONL, resume, and replay.
 import { appendFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
 
 const DIR = "sessions";

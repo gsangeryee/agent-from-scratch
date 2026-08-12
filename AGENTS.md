@@ -7,7 +7,8 @@
 
 ## 這是什麼專案
 
-一個 YouTube 教學長影片系列的配套程式碼庫，題目是「從零手把手實現一個 AI Agent」。
+一個 YouTube 教學長影片系列的配套程式碼庫，系列名是《從零手寫 AI Agent》，
+第一季是《Agent Harness：Loop・Tools・Context・Control》。
 最終目標是做出一個符合學術上充要定義的 **agent harness**：agent loop、工具介面、上下文管理、控制機制。
 
 觀眾會一行一行看著這份程式碼被寫出來。**程式碼本身就是教材。**
@@ -37,6 +38,7 @@
 - EP01：`src/index.ts` ≤ 60 行（實際 49）
 - EP02：`src/index.ts` ≤ 100 行（總量，不是增量。**實際剛好 100，已在上限**）
 - EP03 起：見各集文件
+- EP06：`src/context.ts` ≤ 60 行（實際 57）；`src/index.ts` ≤ 110 行（實際 109）
 
 ⚠️ EP02 卡在上限這件事要記住：裸 fetch 比用 SDK 多花約 15 行，全部花在手寫型別上。
 **EP02 之後要往 `index.ts` 加任何東西，都得先砍掉別的。**

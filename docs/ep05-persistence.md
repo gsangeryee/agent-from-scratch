@@ -96,7 +96,7 @@ npx tsx src/index.ts --replay=<id>           # 只讀重放指定會話
 | D. Load／resume | 解析 `--resume=<id>`，啟動時 `load()` | 完整四行會話顯示 `(resumed, 4 messages)`，下一輪帶舊歷史 |
 | E. Read-only replay | 解析 `--replay=<id>`，按角色列印 | 看見當時的 user、tool call、result、assistant；不調 API／不跑工具 |
 | F. 壞尾巴實測 | 人工複製 session，分別截斷最後一行、移除 tool result | 當前 tag 分別拋 `SyntaxError` 與下一次請求 HTTP 400 |
-| G. 第一季驗收 | 對照四個 `src` 檔案與四層職責 | 能說清最小成果與未完成的 hardening／compaction |
+| G. 當前能力盤點 | 對照 loop／tools／permissions／session persistence | 能說清 EP05 已完成什麼，以及 Context Management 為何仍未完成 |
 
 ---
 
@@ -117,13 +117,13 @@ npx tsx src/index.ts --replay=<id>           # 只讀重放指定會話
 
 ### 這一集只需要把觀念立起來
 
-**具體的壓縮策略留到第二季。**
+**具體的 Context Management 實作留到 EP06。**
 
 這一集不實作任何壓縮。要抵抗的誘惑是「順便做一個簡單的截斷吧」——
 不要做。這一集的程式碼預算給的是持久化，不是上下文管理的實作。
 （見 `AGENTS.md`：不要提前實現後面集數的功能。）
 
-第二季鉤子只保留已由本集直接證明的問題：`messages` 與完整工具結果會持續增長，磁碟能存不等於模型能無限讀。具體 compaction 方法待第二季用當時的一手文件與實驗另行驗證，本集不預告未核對的階段數。
+EP06 鉤子只保留已由本集直接證明的問題：`messages` 與完整工具結果會持續增長，磁碟能存不等於模型能無限讀。具體 context selection／compaction 方法要等 EP06 用當時的一手文件、實作與實驗另行驗證；目前尚未建立 EP06 的單集教學計畫、Storyboard 或 Package。
 
 ---
 
@@ -133,7 +133,7 @@ npx tsx src/index.ts --replay=<id>           # 只讀重放指定會話
 
 ### 為什麼傳統除錯還需要一份完整 transcript
 
-第二季要講的壓縮、hooks、subagent，**沒有重放能力全都沒法除錯。** 原因是：
+EP06 的 Context Management，以及之後的 hooks、subagent，**沒有重放能力全都沒法除錯。** 原因是：
 
 **agent 是非確定性的。** 同樣的輸入，會走出不同的執行路徑。
 
@@ -154,7 +154,7 @@ npx tsx src/index.ts --replay=<id>           # 只讀重放指定會話
 
 > 你今天寫的這個 JSONL，看起來只是一個存檔功能。
 > 它其實是這個專案裡**第一個除錯工具**。
-> 第二季所有的東西，都要靠它才調得動。
+> 下一集要開始管理 context，也要靠它才調得動。
 
 ### 手把手教學單元檢查
 
@@ -175,17 +175,17 @@ npx tsx src/index.ts --replay=<id>           # 只讀重放指定會話
 
 | # | 症狀 | 原因 | 怎麼處理 |
 |---|---|---|---|
-| 1 | JSONL 檔案暴增 | **工具結果全文存進去了**——一次 `bash` 輸出可能就幾十 KB | 影片中要正面討論這個取捨：存全文會很大，存摘要就失去重放的價值。這一集的選擇是**存全文**（重放的完整性優先），並明說第二季會處理 |
+| 1 | JSONL 檔案暴增 | **工具結果全文存進去了**——一次 `bash` 輸出可能就幾十 KB | 影片中要正面討論這個取捨：存全文會很大，存摘要就失去重放的價值。這一集的選擇是**存全文**（重放的完整性優先），並明說 EP06 才處理 Context Management |
 | 2 | 重放時真的把工具又執行了一次 | 把重放實作成「重跑」 | **重放讀紀錄，不執行。** 用 API counter 與固定單檔案副作用驗收；不以高破壞性命令製造戲劇性 |
 | 3 | `--resume` 之後模型行為錯亂 | 記錄格式混入 API 不認識的包裝欄位，或歷史本身不完整 | 當前 tag 只存 API message 結構；未來若加 timestamp／id，要在 load 時明確投影回允許欄位 |
 | 4 | 續接時最後一則 assistant 帶了 `tool_calls`，卻沒有對應的 `tool` 訊息 | 上一次在工具執行前中斷 | **當前 tag 未處理。** 2026-08-12 已實測下一次請求 HTTP 400；影片把它當明確邊界，不口播成已修復 |
 | 5 | JSON 解析在中途某一行炸掉 | 最後一行不完整 | **當前 tag 未處理。** 已實測 `JSON.parse` 拋 `SyntaxError`；跳過／隔離壞尾行是後續 hardening，不在本集成果內 |
 | 6 | 會話檔案 commit 進 git 了 | 裡面可能有敏感內容 | `.gitignore` 裡已經有 `sessions/` 和 `*.jsonl`。影片中提一句為什麼 |
-| 7 | 觀眾問「那 compaction 呢」 | 很自然的追問 | 正面回答：這一集刻意不做，第二季整集講。**不要當場臨時加。** |
+| 7 | 觀眾問「那 compaction 呢」 | 很自然的追問 | 正面回答：這一集刻意不做，EP06 會先經技術驗證再決定具體策略。**不要當場臨時加。** |
 
 ---
 
-## 第一季完結
+## EP05 結論與 EP06 承接
 
 到這裡，`src/` 底下有四個檔案：
 
@@ -194,16 +194,18 @@ src/
 ├── index.ts        agent loop + REPL
 ├── tools.ts        工具介面
 ├── permissions.ts  控制機制
-└── session.ts      上下文管理
+└── session.ts      Session Persistence
 ```
 
-四個檔案，四個要素。
+這四個檔案不是四要素的一對一驗收。EP05 仍把全量歷史送入每次 request；
+它完成了 Session Persistence，但沒有主動管理什麼進入或離開 context。
 
 ```bash
 git tag ep05
 ```
 
-這四個檔案滿足本系列採用的最小架構分解，但不等於 production harness。第一季結論應說「四個職責都有一份可執行、可觀察的教學實現」，不要把學術定義誇大成安全性、可靠性或效能認證。
+EP05 結論應說「會話已可持久化、續接與只讀重放，Context Management 仍未實作」。
+EP06 只有在程式碼、測試、tag 與可見證據通過後，才可以驗收最後一個要素；目前不把路線圖誇大成已完成能力。
 
 ### 2026-08-12 技術驗證紀錄
 

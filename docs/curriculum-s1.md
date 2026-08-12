@@ -1,4 +1,6 @@
-# 第一季教學大綱《從零手把手實現一個 AI Agent》
+# 《從零手寫 AI Agent》第一季教學大綱
+
+> 第一季：**Agent Harness：Loop・Tools・Context・Control**
 
 ---
 
@@ -26,28 +28,33 @@
 
 **第一季的目標就是：做出一個按這個定義夠格叫 harness 的東西。**
 
-五集，大約三百行 TypeScript，零框架。
+六集，零框架。EP01–EP06 都有可執行程式、單集教學計畫與可重現證據；
+EP06 以 task-aware turn selection 補上 Context Management，第一季的四個必要要素至此完成最小閉環。
 
 ---
 
-## 五集與四要素的對應
+## 六集與四要素的對應
 
 | 集 | 主題 | 對應要素 | 主要程式碼增量 |
 |---|---|---|---|
-| EP01 | 裸對話迴圈：記憶只是一個 `messages` 陣列 | 模型呼叫／對話狀態（前置） | `src/index.ts`（新建，≤60 行） |
-| EP02 | 第一個工具：Agent 的本質是一個 while 迴圈 | agent loop | `src/index.ts`（總量 ≤100 行） |
-| EP03 | 四件套與工具設計 | 工具介面 | `src/tools.ts` |
-| EP04 | 權限：控制機制 | 控制機制 | `src/permissions.ts` |
-| EP05 | 會話持久化與重放 | 上下文管理 | `src/session.ts` |
+| EP01 | Conversation State：少一筆就失憶 | 模型呼叫／對話狀態（前置） | `src/index.ts`（新建，≤60 行） |
+| EP02 | Agent Loop：誰決定下一步？ | Agent Loop | `src/index.ts`（總量 ≤100 行） |
+| EP03 | Tool Interface：讓 Agent 真的動手 | Tool Interface | `src/tools.ts` |
+| EP04 | Control Mechanisms：會先問就安全嗎？ | Control Mechanisms | `src/permissions.ts` |
+| EP05 | Session Persistence：關掉再開還能續接 | Context Management 的前置能力 | `src/session.ts` |
+| EP06 | Context Management：Agent 該記住什麼、忘掉什麼？ | Context Management | `src/context.ts`（≤60 行）；`src/index.ts`（總量 ≤110 行） |
 
-到 EP05 結束，四個格子全部打勾。這是第一季收尾那句話的全部依據。
+到 EP05 結束，Agent Loop、Tool Interface、Control Mechanisms 與 Session Persistence 已有可執行教學實現，
+但程式仍會把全部 messages 重新送入 request，因此當時仍不能把 Context Management 打勾。
+EP06 保留完整 JSONL，並依當前 user turn／tool observation 的詞項重疊挑選完整舊 turn；
+選擇與任務內容有關，而且不會切斷 tool call／result 配對，因此完成本系列採用的最小 T3 判準。
 
 EP01 不提前把「只要有 `while` 就算 agent loop」教給觀眾。它先建立模型呼叫與本機對話狀態；
 EP02 加入工具、環境回饋與模型決定是否繼續後，才正式完成第一個 agent loop。
 
 ---
 
-## 產出形式：五集 = 五支獨立長片
+## 產出形式：六集 = 六支獨立長片
 
 **一集一支，一對一。** 不做直播、不做直播剪輯版。
 
@@ -63,7 +70,7 @@ EP02 加入工具、環境回饋與模型決定是否繼續後，才正式完成
   觀眾看完會去點下一支。原本的綁定是在遷就直播，不是在服務內容。
 - **EP04 單獨結束偏負面這個顧慮也大半消失。**
   一支講安全的影片以「危險命令被攔下來」作結，情緒是完整的。
-  真正需要 EP05 承接的只有「四要素全部打勾」那個第一季收尾，那本來就是 EP05 的職責。
+  EP05 負責交付 Session Persistence，再把「存下來仍不等於管理 context」這個真實缺口交給 EP06。
 
 ### 這個決定帶來什麼新約束
 
@@ -115,7 +122,8 @@ EP02 是這條原則的極端案例：ReAct 論文必須**放在程式碼跑通�
 | EP02 | ReAct 的 Thought / Action / Observation | 小 |
 | EP03 | 工具設計就是 agent 的 UX | **大**（這一集的主題本身就是理念） |
 | EP04 | 權限判斷不能交給自然語言 | 中 |
-| EP05 | 上下文是需要主動經營的資源 | 中 |
+| EP05 | Session Persistence 不等於 Context Management | 中 |
+| EP06 | 上下文是需要主動經營的資源；忘掉不等於刪掉 | 中 |
 
 **硬上限：理念段落不超過該集片長的 20%，EP03 可以放寬到 30%。**
 
@@ -194,11 +202,23 @@ YouTubeStudio/07_LongVideo/Agent-From-Scratch/EPNN-<long-id>/
 
 ---
 
-## 第二季預告（不在第一季講，只在 EP05 最後一分鐘開個門）
+## EP06 已驗證路線
 
-第一季做完的是四要素的**最小**實現。第二季往深處走：
+單集小標固定為：**Context Management：Agent 該記住什麼、忘掉什麼？**
 
-- 上下文壓縮（漸進式壓縮、子代理隔離）
+本集固定三個技術承諾：
+
+- 完整 transcript 繼續寫入 JSONL，selection 只改變這一次 request；
+- 當前 turn 永遠保留，舊 turn 依當前內容相關度選取，而且 tool call／result 不拆開；
+- 最小 lexical retrieval 不冒充 compaction、semantic search、精準 token budget 或 production memory。
+
+本集教學計畫見 [ep06-context-management.md](ep06-context-management.md)。Phase 1 Storyboard 只使用已通過的窄承諾；
+Package 仍須等待旗旗確認 Storyboard 後才建立。
+
+## 第一季完成後的方向
+
+EP06 通過技術驗證後，四要素已有逐項證據。第一季收尾之後再往深處走：
+
 - Hooks 與可程式化的控制點
 - Subagent 與任務分解
 - 把重放變成 eval

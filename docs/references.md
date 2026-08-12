@@ -16,9 +16,10 @@
 |---|---|---|
 | What makes a harness a harness: necessary and sufficient conditions for an agent harness | arXiv (2026-06) | https://arxiv.org/abs/2606.10106 |
 
-**用在哪一集**：EP01 開場（立下第一季的目標）、EP05 收尾（逐項打勾）。
+**用在哪一集**：EP01 開場（立下第一季的目標）；EP05 用來說明尚缺 Context Management；EP06 用 T3 的內容相關判準完成四要素驗收。
 
 **支撐什麼論點**：一個 agent harness 是包含四個**必要且充分**要素的執行時層——agent loop、工具介面、上下文管理、控制機制。論文把這個定義套用在 Claude Code、Codex CLI、Aider、Cline、OpenHands、SWE-agent 上，用來嚴格區分什麼是 harness、什麼只是包裝器。
+論文對 T3 另有嚴格門檻：只按 buffer 大小機械截斷不算；進出 context 的決定必須依賴任務或當前 observation 的內容。EP06 的 turn selection 直接以這條作驗收。
 **第一季的整個骨架就是這四個要素。**
 
 ---
@@ -27,7 +28,7 @@
 |---|---|---|
 | Improving Deep Agents with Harness Engineering | LangChain（開源專案自己的工程紀錄） | https://blog.langchain.com/improving-deep-agents-with-harness-engineering/ |
 
-**用在哪一集**：EP01 開場，作為全季論點的證據；EP05 收尾時回扣。
+**用在哪一集**：EP01 開場，作為全季論點的證據；EP06 完成後作全季回扣。
 
 **支撐什麼論點**：**harness 才是主要的效能槓桿，不是模型能力。** LangChain 只改 harness、不換模型，把編碼 agent 從 Terminal Bench 2.0 第 30 名推進前 5。
 
@@ -74,8 +75,8 @@
 |---|---|---|
 | Unrolling the Codex Agent Loop | OpenAI | https://openai.com/index/unrolling-the-codex-agent-loop/ |
 
-**支撐什麼論點**：今天在生產環境跑的 coding agent，迴圈骨架跟 2022 年那篇論文是同一個形狀。
-**用法很重要**：這兩條來源要放在**程式碼跑通之後**才拿出來——先讓觀眾看到自己寫的迴圈會動，再告訴他們這個形狀有名字。
+**支撐什麼論點**：EP02 用它說明今天 coding agent 的迴圈仍是 reason／act／observe 的形狀；EP06 用它說明 conversation history、tool calls／outputs 會讓 prompt 增長，而 harness 會在 inference 前管理、必要時 compact context。
+**用法很重要**：EP02 要在程式碼跑通後才拿出來源；EP06 只對照官方的 context responsibility，不把 Responses API 的 `/responses/compact` 說成本專案已實作的功能。
 
 ---
 
@@ -173,7 +174,7 @@
 |---|---|---|
 | Effective Context Engineering for AI Agents | Anthropic | https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents |
 
-**支撐什麼論點**：**上下文是有限的、需要主動經營的資源**，不只是「把歷史塞進去」。EP05 只需要把這個觀念立起來，具體的壓縮策略留到第二季。
+**支撐什麼論點**：**上下文是有限的、需要主動經營的資源**，不只是「把歷史塞進去」。EP05 用它建立 persistence 與 Context Management 的邊界；EP06 用它對照 compaction、structured note-taking 與 task-aware selection 的不同角色。
 
 ---
 
@@ -181,7 +182,7 @@
 |---|---|---|
 | The Design Space of Today's and Future AI Agent Systems | arXiv 2604.14228 | https://arxiv.org/abs/2604.14228 |
 
-**歷史備查，不進 EP05 主線**：這是研究性架構分析，不是 Claude Code 官方文件。EP05 只用本集可見的 context growth 建立第二季問題；若第二季要引用這篇，需重新核對方法、版本與可重複性。
+**歷史備查，不進 EP05／EP06 主線**：這是研究性架構分析，不是 Claude Code 官方文件。EP05 只用本集可見的 context growth 建立 EP06 問題；EP06 的正式論點使用 arXiv T3 與產品方一手工程資料，不需要這篇作支撐。
 
 ---
 
@@ -189,7 +190,7 @@
 |---|---|---|
 | Harness Design for Long-Running Application Development | Anthropic | https://www.anthropic.com/engineering/harness-design-long-running-apps |
 
-**支撐什麼論點**：長時間執行的 agent 對持久化與重放的依賴。EP05 收尾與第二季導引。
+**支撐什麼論點**：長時間執行的 agent 對持久化與重放的依賴。用於 EP05 結論與 EP06 承接。
 
 ---
 
@@ -197,7 +198,21 @@
 |---|---|---|
 | Harness Engineering | OpenAI | https://openai.com/index/harness-engineering/ |
 
-**支撐什麼論點**：第一季收尾用——harness 工程本身是一門獨立學科，第一季只做完了四要素的**最小**實現。這是通往第二季的門。
+**支撐什麼論點**：harness 工程本身是一門獨立學科。EP05 不能用 Session Persistence 代替 Context Management；EP06 通過 task-aware selection 後，才能把它用作第一季四要素的收尾來源。
+
+---
+
+## EP06 · Context Management
+
+EP06 不新增二手來源，正式主線只使用三份已列出的一手資料：
+
+| 判斷 | 一手來源 | 本集的可見對應 |
+|---|---|---|
+| T3 必須依任務／observation 的內容選擇，不可只按長度截斷 | arXiv 2606.10106 | 舊 turn 以當前 turn 的詞項重疊排序 |
+| history、tool calls／outputs 使 prompt 增長，context management 是 harness 責任 | OpenAI《Unrolling the Codex Agent Loop》 | `callModel()` 由完整 `messages` 改送 `context` |
+| Context 是有限資源；compaction、notes 與其他策略各有取捨 | Anthropic《Effective Context Engineering for AI Agents》 | 本集只做可檢查的 lexical selection，不冒充產品 compaction |
+
+**版本邊界（2026-08-13）**：OpenAI 文章描述的是 Codex／Responses API 的 context 與 compaction；本專案實際使用 DeepSeek OpenAI-compatible Chat Completions。兩者只共享工程問題，不共享 endpoint 或 wire item。
 
 ---
 
@@ -260,10 +275,10 @@ EP03 與 EP04 引用了 pi 的工具設計。**這些結論讀自原始碼，不
 |---|---|
 | Ch08 agentLoop、Ch09 工具執行 | EP02，交叉驗證迴圈形狀 |
 | **Ch19 工具設計原則、Ch20 edit、Ch21 read、Ch22 bash、Ch23 find/grep** | **EP03，價值最高** |
-| Ch11 會話樹 | EP05，扁平 JSONL 的升級版，可作收尾預告 |
+| Ch11 會話樹 | EP05，扁平 JSONL 的升級方向，只作延伸閱讀 |
 | **Ch04 Provider 不是 Adapter** | **兩季都用**：S1 引它「什麼時候不值得」那一節（單一廠商系統不需要 provider 層）；S2 引正文 |
 | Ch05 訊息變換、Ch07 認證、Ch18 Model Registry | 第二季 provider 那一集 |
-| Ch12 Compaction | 第二季上下文壓縮 |
+| Ch12 Compaction | EP06 候選參照；正式採用前必須回第一方來源與實驗驗證 |
 | Ch15 Extension、Ch16 Skill | 第二季 |
 
 > ⚠️ **備稿風險**：這是一本**生產級架構**的書，而本連載第一條規矩是可讀性優先、抵抗過度設計。
@@ -301,7 +316,7 @@ Codex CLI 官方支援 ChatGPT 登入（[developers.openai.com/codex/auth](https
 Cline 等第三方也做了整合。但**不採用**，三個理由，都與授權無關：
 
 1. **會吃掉行數預算**——OAuth 要瀏覽器重導、PKCE、token 儲存與 refresh，光認證就上百行。
-   第一季總預算約 300 行，三分之一花在登入而非四要素上。
+   EP01–EP06 目前 `src/` 合計 365 行，若三分之一花在登入而非核心能力上，教學主線會被淹沒。
 2. **是會碎的地基**——這些端點是官方客戶端的內部實作，不是承諾穩定的公開介面。
    本 repo 是給觀眾 clone 的交付物，不該押在會隨時變動的東西上。
 3. **觀眾未必有訂閱**，但誰都能充值一點 API 額度。
@@ -381,3 +396,10 @@ Anthropic 其他 5 條、Claude／OpenAI API 文件 3 條、arXiv 4 條、LangCh
 - OpenAI Function Calling 改用現行 Developers 路徑 `https://developers.openai.com/api/docs/guides/function-calling`；
 - DeepSeek Tool Calls、OpenAI〈Unrolling the Codex Agent Loop〉、Anthropic Auto Mode、Context Engineering 均可由官方頁開啟；
 - Microsoft Azure SRE 文章未作為 EP03 的核心因果證據；正式錄製若要引用該文的具體指標，仍須由人工在瀏覽器重新確認原文、評估口徑與數字。
+
+### 健檢紀錄：2026-08-13（EP06 Phase 1）
+
+- arXiv 2606.10106 的摘要與 HTML 全文可開啟；T3 門檻位於 Constitutive Definition／inclusion test 段；
+- OpenAI〈Unrolling the Codex Agent Loop〉可開啟，context growth 與 current compaction 段落仍存在；
+- Anthropic〈Effective Context Engineering for AI Agents〉可開啟，compaction、structured note-taking 與 task-aware context 原則仍存在；
+- 正式錄製仍要再核對一次；產品文章只用作工程邊界，不把 lexical fixture 的結果外推為產品效果。

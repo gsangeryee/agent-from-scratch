@@ -1,8 +1,9 @@
-// EP05 — same loop; every message is now written to disk as it happens.
+// EP06 — keep the full transcript, but select task-relevant turns for each request.
 import { createInterface } from "node:readline/promises";
 import { tools, runTool } from "./tools.js";
 import { checkPermission, describe, type Mode } from "./permissions.js";
 import { append, load, replay, newSessionId, sessionPath } from "./session.js";
+import { selectContext } from "./context.js";
 
 const API_KEY = process.env.API_KEY ?? "";
 if (!API_KEY) {
@@ -16,6 +17,7 @@ const DEBUG = process.env.DEBUG === "1";
 // --mode=ask|allowlist|denylist|auto
 const MODE = (process.argv.find((a) => a.startsWith("--mode="))?.split("=")[1] ?? "ask") as Mode;
 const MAX_TURNS = 10;
+const MAX_CONTEXT_TURNS = 4;
 
 const flag = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
 if (flag("replay")) {
@@ -42,7 +44,9 @@ function remember(message: Message): void {
 }
 
 async function callModel() {
-  const body = { model: MODEL, messages, tools, tool_choice: "auto" };
+  const context = selectContext(messages, MAX_CONTEXT_TURNS);
+  console.log(`  [context] ${context.length}/${messages.length} messages`);
+  const body = { model: MODEL, messages: context, tools, tool_choice: "auto" };
   if (DEBUG) console.log("\n--- request ---\n" + JSON.stringify(body, null, 2));
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
@@ -97,7 +101,7 @@ async function runAgent(): Promise<string> {
   return `Stopped after ${MAX_TURNS} turns.`;
 }
 
-console.log(`agent-from-scratch ep05 — ${MODEL} [mode: ${MODE}]`);
+console.log(`agent-from-scratch ep06 — ${MODEL} [mode: ${MODE}]`);
 console.log(`session: ${sessionPath(SESSION)}${flag("resume") ? ` (resumed, ${messages.length} messages)` : ""}`);
 
 while (true) {

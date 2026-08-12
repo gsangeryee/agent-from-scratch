@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Companion code for the live series: building an AI agent harness from scratch, no frameworks.",
+  "description": "Companion code for the video series: building an AI agent harness from scratch, no frameworks.",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "start": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify:context": "node --import tsx diagnostics/verify-context.ts"
   },
   "dependencies": {
     "zod": "^4.1.12"
