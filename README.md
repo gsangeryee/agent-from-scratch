@@ -78,6 +78,17 @@ git checkout ep02
 git checkout main
 ```
 
+> ⚠️ **tag 裡的 `README.md` 與 `.env.example` 是當集的程式碼快照，不追溯修改。**
+> 早期 tag（特別是 `ep01`）的 `.env.example` 仍寫 `ANTHROPIC_API_KEY`，
+> `package-lock.json` 也還留著舊 SDK 的紀錄。**程式實際讀的是 `API_KEY`**：
+>
+> ```bash
+> export API_KEY=sk-...
+> ```
+>
+> checkout 任何一集之後，環境變數、安裝方式與執行指令一律以**本檔（主線 README）**為準，
+> 不要照 tag 內的舊說明操作。
+
 ### 你可能會看到另一組 `anthropic/*` tag
 
 第一季原本是照 Anthropic Messages API 寫的，後來整季改成 **OpenAI 相容格式**——
